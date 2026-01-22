@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hiệp Sĩ Bàn Phím - V13 (Luyện Chuột Chi Tiết)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700&family=VT323&display=swap');
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            background-color: #2c3e50;
+            font-family: 'Nunito', sans-serif;
+            width: 100vw; height: 100vh;
+            user-select: none;
+        }
+
+        #game-container {
+            width: 100%; height: 100%; position: relative;
+            background: linear-gradient(to bottom, #141E30, #243B55);
+            overflow: hidden;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute; top: 0; left: 0; width: 100%;
+            padding: 10px; z-index: 100;
+            display: flex; justify-content: space-between; align-items: center;
+            pointer-events: none;
+        }
+        .hud-left, .hud-right { display: flex; gap: 10px; }
+        
+        .status-box {
+            background: rgba(0,0,0,0.6); padding: 5px 15px;
+            border-radius: 20px; border: 2px solid #fff;
+            color: #fff; font-weight: bold; font-size: 1.2rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        #home-btn {
+            pointer-events: auto; cursor: pointer;
+            background: #e67e22; border: 2px solid #fff;
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 20px; transition: transform 0.1s;
+            box-shadow: 0 4px 0 #d35400;
+        }
+        #home-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* THANH CHỈ DẪN NHIỆM VỤ (QUAN TRỌNG) */
+        #task-bar {
+            position: absolute; top: 60px; left: 0; width: 100%;
+            text-align: center; z-index: 90; pointer-events: none;
+        }
+        #task-instruction {
+            background: rgba(255, 255, 255, 0.9); color: #c0392b;
+            padding: 10px 30px; border-radius: 30px;
+            font-size: 1.8rem; font-weight: bold; border: 4px solid #c0392b;
+            display: inline-block; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        /* MENU CHÍNH */
+        #main-menu {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20, 30, 48, 0.98); z-index: 150;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #menu-title { font-size: 3rem; color: #f1c40f; margin-bottom: 20px; text-shadow: 2px 2px #000; text-align: center; }
+        #menu-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;
+            width: 95%; max-width: 1000px;
+        }
+        .menu-card {
+            background: #fff; border-radius: 15px; padding: 15px;
+            text-align: center; cursor: pointer;
+            border: 4px solid #34495e; transition: transform 0.2s;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .menu-card:hover { transform: scale(1.05); border-color: #f1c40f; }
+        .menu-card h2 { margin: 5px 0; color: #2c3e50; font-size: 1.3rem; }
+        .menu-card .icon { font-size: 2.5rem; }
+        .menu-card p { margin: 0; color: #e67e22; font-weight:bold; font-size: 0.9rem; }
+
+        /* TIMER */
+        #timer-container {
+            position: absolute; bottom: 0; left: 0;
+            width: 100%; height: 10px;
+            background: #333; z-index: 90; display: none;
+        }
+        #time-bar { height: 100%; width: 100%; background: #00ff00; transition: width 0.1s linear; }
+
+        /* GAME ELEMENTS */
+        #play-zone { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 10; }
+        
+        /* ITEM CHUỘT */
+        .game-item {
+            position: absolute; font-size: 70px; width: 90px; height: 90px;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; z-index: 20; transition: transform 0.2s;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3));
+        }
+        .game-item:hover { transform: scale(1.1); }
+        .pop { animation: popAnim 0.3s forwards !important; pointer-events: none; }
+        @keyframes popAnim { 0% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+
+        /* DROP ZONE (GIỎ ĐỰNG) */
+        #drop-target {
+            position: absolute; bottom: 20px; right: 20px;
+            width: 150px; height: 150px;
+            border: 5px dashed #fff; border-radius: 20px;
+            background: rgba(255,255,255,0.2);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 80px; z-index: 15;
+            transition: all 0.2s;
+        }
+        .drop-active { background: rgba(0,255,0,0.3) !important; border-color: #00ff00 !important; transform: scale(1.1); }
+
+        /* INPUT AREA */
+        #input-area {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; display: none; z-index: 110;
+            background: rgba(0,0,0,0.9); padding: 20px; border-radius: 20px;
+            border: 4px solid #fff; width: 90%; max-width: 600px;
+        }
+        #target-text { font-size: 2.5rem; color: #f1c40f; margin: 15px 0; font-family: monospace; letter-spacing: 2px; }
+        #user-input {
+            font-size: 2rem; padding: 5px; width: 100%; text-align: center;
+            border: 4px solid #2ecc71; border-radius: 10px; outline: none;
+            font-family: monospace; margin-bottom: 10px;
+        }
+        #feedback { font-size: 1.3rem; height: 30px; font-weight: bold; color: white; }
+
+        /* MAZE */
+        .maze-container {
+            position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.3); border-radius: 10px; padding: 5px;
+        }
+        .grid-cell { position: absolute; display: flex; justify-content: center; align-items: center; font-size: 24px; box-sizing: border-box; }
+        .wall { background: #5d4037; border: 2px solid #3e2723; border-radius: 4px; }
+
+        /* OVERLAY */
+        #overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 200;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .card {
+            background: #fff; padding: 30px; border-radius: 20px;
+            border: 6px solid #2c3e50; width: 90%; max-width: 500px;
+            text-align: center;
+        }
+        button {
+            background: #e67e22; color: white; border: none; padding: 15px 30px;
+            font-size: 1.5rem; border-radius: 50px; cursor: pointer;
+            font-family: 'Nunito', sans-serif; font-weight: bold;
+            margin-top: 20px; border-bottom: 5px solid #d35400;
+        }
+        button:active { transform: translateY(4px); border-bottom: 0; }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="hud">
+            <div class="hud-left">
+                <div id="home-btn" onclick="showMainMenu()" title="Về Menu Chính">🏠</div>
+                <div class="status-box">🛡️ <span id="stage-title">Hiệp Sĩ</span></div>
+            </div>
+            <div class="hud-right">
+                <div class="status-box">Ải: <span id="level-display" style="color:#00ff00;">1/10</span></div>
+                <div class="status-box">Điểm: <span id="score-display" style="color:yellow;">0</span></div>
+            </div>
+        </div>
+
+        <div id="task-bar">
+            <div id="task-instruction">Hãy làm theo hướng dẫn!</div>
+        </div>
+
+        <div id="main-menu">
+            <h1 id="menu-title">🏰 CHỌN KỸ NĂNG LUYỆN TẬP</h1>
+            <div id="menu-grid">
+                </div>
+        </div>
+
+        <div id="timer-container"><div id="time-bar"></div></div>
+
+        <div id="play-zone"></div>
+        
+        <div id="drop-target" style="display:none;">🧺</div>
+
+        <div id="input-area">
+            <div id="target-text">...</div>
+            <input type="text" id="user-input" autocomplete="off" spellcheck="false">
+            <div id="feedback"></div>
+        </div>
+
+        <div id="overlay">
+            <div class="card" id="card-content">
+                <h1 style="color:#2c3e50">🏰 HIỆP SĨ BÀN PHÍM</h1>
+                <p>Nhấn nút để bắt đầu!</p>
+                <button onclick="startGameFlow()">VÀO MENU ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU CẤU HÌNH ---
+        // Chia nhỏ kỹ năng chuột thành 4 phần riêng biệt
+        const STAGES = [
+            { id: 'hover', name: "Khu Vườn", skill: "1. Trỏ Chuột (Hover)", bg: "linear-gradient(to bottom, #A1FFCE, #FAFFD1)", icon: "🌻", inst: "Di chuyển chuột vào các bông hoa để đánh thức chúng!" },
+            { id: 'click', name: "Bầu Trời Đêm", skill: "2. Nháy Chuột (Click)", bg: "linear-gradient(to bottom, #0f2027, #203a43, #2c5364)", icon: "⭐", inst: "Nháy chuột trái (Click) vào các ngôi sao!" },
+            { id: 'dblclick', name: "Đảo Kho Báu", skill: "3. Nháy Đúp (Double)", bg: "linear-gradient(to bottom, #fceabb, #f8b500)", icon: "💎", inst: "Nháy đúp thật nhanh (2 lần) để mở rương!" },
+            { id: 'drag', name: "Nông Trại", skill: "4. Kéo Thả (Drag)", bg: "linear-gradient(to bottom, #56ab2f, #a8e063)", icon: "🥕", inst: "Nhấn giữ chuột trái và Kéo cà rốt vào giỏ!" },
+            { id: 'maze', name: "Hầm Mộ", skill: "5. Phím Mũi Tên", bg: "linear-gradient(to bottom, #232526, #414345)", icon: "🗝️", inst: "Dùng phím Mũi Tên đi tìm Chìa khóa và Cửa ra!" },
+            { id: 'text', name: "Tháp Phù Thủy", skill: "6. Gõ Phím", bg: "linear-gradient(to bottom, #512DA8, #9575CD)", icon: "📜", inst: "Gõ đúng từ trên màn hình rồi nhấn Enter!" },
+            { id: 'backspace', name: "Cầu Gãy", skill: "7. Backspace", bg: "linear-gradient(to bottom, #C0392B, #E74C3C)", icon: "🔨", inst: "Dùng Backspace (mũi tên ngược) để xóa chữ thừa!" },
+            { id: 'delete', name: "Động Băng", skill: "8. Delete", bg: "linear-gradient(to bottom, #2980b9, #6dd5fa)", icon: "❄️", inst: "Dùng Delete để xóa chữ thừa bên phải!" }
+        ];
+
+        let currentStageIdx = 0;
+        let subLevel = 1;
+        let totalScore = 0;
+        let gameActive = false;
+        let timerInterval;
+        let timeLeft = 0;
+        let totalTime = 0;
+        let itemsLeft = 0;
+        let tasks = [];
+        let currentTaskIdx = 0;
+
+        // DOM
+        const uiLevel = document.getElementById('level-display');
+        const uiScore = document.getElementById('score-display');
+        const uiStageTitle = document.getElementById('stage-title');
+        const uiInstruction = document.getElementById('task-instruction');
+        const overlay = document.getElementById('overlay');
+        const cardContent = document.getElementById('card-content');
+        const mainMenu = document.getElementById('main-menu');
+        const menuGrid = document.getElementById('menu-grid');
+        const playZone = document.getElementById('play-zone');
+        const dropTarget = document.getElementById('drop-target');
+        const inputArea = document.getElementById('input-area');
+        const timeBar = document.getElementById('time-bar');
+        const timerContainer = document.getElementById('timer-container');
+        const container = document.getElementById('game-container');
+        const userInput = document.getElementById('user-input');
+        const targetText = document.getElementById('target-text');
+        const feedback = document.getElementById('feedback');
+
+        function createMenu() {
+            menuGrid.innerHTML = '';
+            STAGES.forEach((stage, index) => {
+                const card = document.createElement('div');
+                card.className = 'menu-card';
+                card.onclick = () => selectStage(index);
+                card.innerHTML = `
+                    <div class="icon">${stage.icon}</div>
+                    <h2>${stage.name}</h2>
+                    <p>${stage.skill}</p>
+                `;
+                menuGrid.appendChild(card);
+            });
+        }
+
+        function startGameFlow() {
+            createMenu();
+            showMainMenu();
+        }
+
+        function showMainMenu() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.onkeydown = null;
+            overlay.style.display = 'none';
+            playZone.innerHTML = '';
+            inputArea.style.display = 'none';
+            dropTarget.style.display = 'none';
+            timerContainer.style.display = 'none';
+            uiInstruction.parentElement.style.display = 'none';
+            totalScore = 0;
+            uiScore.innerText = "0";
+            mainMenu.style.display = 'flex';
+            container.style.background = "linear-gradient(to bottom, #141E30, #243B55)";
+        }
+
+        function selectStage(index) {
+            currentStageIdx = index;
+            subLevel = 1;
+            mainMenu.style.display = 'none';
+            loadLevel();
+        }
+
+        function loadLevel() {
+            overlay.style.display = 'none';
+            const stage = STAGES[currentStageIdx];
+            
+            // Setup UI
+            container.style.background = stage.bg;
+            uiStageTitle.innerText = stage.name;
+            uiLevel.innerText = `${subLevel}/10`;
+            uiScore.innerText = totalScore;
+            uiInstruction.innerText = stage.inst;
+            uiInstruction.parentElement.style.display = 'block';
+
+            playZone.innerHTML = '';
+            inputArea.style.display = 'none';
+            dropTarget.style.display = 'none';
+            timerContainer.style.display = 'block';
+
+            const diff = calculateDifficulty(stage.id, subLevel);
+            totalTime = diff.time;
+            timeLeft = diff.time;
+            updateTimeBar();
+
+            // Setup Specific Game Logic
+            if(stage.id === 'hover') setupHover(diff);
+            else if(stage.id === 'click') setupClick(diff);
+            else if(stage.id === 'dblclick') setupDblClick(diff);
+            else if(stage.id === 'drag') setupDrag(diff);
+            else if(stage.id === 'maze') setupMaze(diff);
+            else setupInputMode(stage.id, diff);
+
+            gameActive = true;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(gameLoop, 100);
+        }
+
+        function calculateDifficulty(mode, level) {
+            const baseCount = 2 + level; 
+            const baseTime = Math.max(10, 30 - level * 1.5);
+            
+            if (mode === 'hover') return { count: baseCount, time: baseTime };
+            if (mode === 'click') return { count: baseCount, moving: level>5, time: baseTime };
+            if (mode === 'dblclick') return { count: Math.ceil(level/2) + 2, time: baseTime + 5 };
+            if (mode === 'drag') return { count: Math.ceil(level/2) + 1, time: baseTime + 10 };
+            if (mode === 'maze') return { size: 5 + Math.floor(level/2), walls: level*2, time: baseTime + 15 };
+            return { count: 1 + Math.floor(level/3), time: baseTime + 15 };
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            timeLeft -= 0.1;
+            updateTimeBar();
+            if (timeLeft <= 0) gameOver();
+        }
+
+        function updateTimeBar() {
+            const pct = (timeLeft / totalTime) * 100;
+            timeBar.style.width = `${pct}%`;
+            timeBar.style.background = pct < 30 ? "#ff0000" : (pct < 60 ? "#ffff00" : "#00ff00");
+        }
+
+        // --- MODE 1: HOVER (TRỎ CHUỘT) ---
+        function setupHover(diff) {
+            itemsLeft = diff.count;
+            createItems(diff.count, "💤", (el) => {
+                // Logic Hover
+                el.style.opacity = "0.7";
+                el.onmouseenter = () => {
+                    if(!gameActive) return;
+                    el.onmouseenter = null; // Chỉ tính 1 lần
+                    el.innerText = "🌻"; // Nở hoa
+                    el.style.opacity = "1";
+                    el.style.transform = "scale(1.3)";
+                    
+                    totalScore += 5; uiScore.innerText = totalScore;
+                    itemsLeft--;
+                    if(itemsLeft <= 0) setTimeout(levelComplete, 500);
+                };
+            });
+        }
+
+        // --- MODE 2: CLICK (NHÁY CHUỘT) ---
+        function setupClick(diff) {
+            itemsLeft = diff.count;
+            createItems(diff.count, "⭐", (el) => {
+                if(diff.moving) animateItem(el);
+                el.onmousedown = (e) => {
+                    if(!gameActive) return;
+                    e.stopPropagation();
+                    el.onmousedown = null;
+                    el.style.pointerEvents = "none";
+                    el.classList.add('pop');
+                    totalScore += 10; uiScore.innerText = totalScore;
+                    itemsLeft--;
+                    if(itemsLeft <= 0) setTimeout(levelComplete, 300);
+                }
+            });
+        }
+
+        // --- MODE 3: DOUBLE CLICK (NHÁY ĐÚP) ---
+        function setupDblClick(diff) {
+            itemsLeft = diff.count;
+            createItems(diff.count, "📦", (el) => {
+                el.title = "Nháy đúp vào đây";
+                el.ondblclick = (e) => {
+                    if(!gameActive) return;
+                    e.stopPropagation();
+                    el.ondblclick = null;
+                    el.innerText = "💎"; // Mở ra kim cương
+                    el.classList.add('pop');
+                    totalScore += 20; uiScore.innerText = totalScore;
+                    itemsLeft--;
+                    if(itemsLeft <= 0) setTimeout(levelComplete, 300);
+                };
+                // Hiệu ứng lắc khi click đơn để nhắc nhở
+                el.onclick = () => {
+                    el.style.transform = "rotate(10deg)";
+                    setTimeout(()=>el.style.transform="rotate(0deg)", 100);
+                }
+            });
+        }
+
+        // --- MODE 4: DRAG & DROP (KÉO THẢ) ---
+        function setupDrag(diff) {
+            itemsLeft = diff.count;
+            dropTarget.style.display = 'flex';
+            dropTarget.innerText = "🧺";
+
+            createItems(diff.count, "🥕", (el) => {
+                el.style.cursor = "grab";
+                el.onmousedown = function(e) {
+                    if(!gameActive) return;
+                    el.style.cursor = "grabbing";
+                    el.style.zIndex = 1000;
+
+                    let shiftX = e.clientX - el.getBoundingClientRect().left;
+                    let shiftY = e.clientY - el.getBoundingClientRect().top;
+
+                    function moveAt(pageX, pageY) {
+                        el.style.left = pageX - shiftX + 'px';
+                        el.style.top = pageY - shiftY + 'px';
+                        
+                        // Highlight Target
+                        const r1 = el.getBoundingClientRect();
+                        const r2 = dropTarget.getBoundingClientRect();
+                        if (!(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom)) {
+                            dropTarget.classList.add('drop-active');
+                        } else {
+                            dropTarget.classList.remove('drop-active');
+                        }
+                    }
+
+                    function onMouseMove(event) { moveAt(event.clientX, event.clientY); }
+                    document.addEventListener('mousemove', onMouseMove);
+
+                    el.onmouseup = function() {
+                        document.removeEventListener('mousemove', onMouseMove);
+                        el.onmouseup = null;
+                        el.style.cursor = "grab";
+                        
+                        const r1 = el.getBoundingClientRect();
+                        const r2 = dropTarget.getBoundingClientRect();
+                        
+                        if (!(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom)) {
+                            // Hit!
+                            dropTarget.classList.remove('drop-active');
+                            el.remove();
+                            totalScore += 15; uiScore.innerText = totalScore;
+                            itemsLeft--;
+                            if(itemsLeft <= 0) setTimeout(levelComplete, 300);
+                        } else {
+                            // Miss - Reset pos handled by CSS absolute but logical reset not strictly needed for fun
+                        }
+                    };
+                };
+                el.ondragstart = function() { return false; };
+            });
+        }
+
+        // Helper: Create Items Safely
+        function createItems(count, icon, callback) {
+            const positions = [];
+            const safeW = window.innerWidth - 100;
+            const safeH = window.innerHeight - 200; // Trừ phần header
+
+            for(let i=0; i<count; i++) {
+                const el = document.createElement('div');
+                el.className = 'game-item';
+                el.innerText = icon;
+                
+                let x, y, valid = false, attempts = 0;
+                while(!valid && attempts < 100) {
+                    x = Math.random() * (safeW - 50) + 50;
+                    y = Math.random() * (safeH - 100) + 120; // Tránh đè lên HUD
+                    valid = true;
+                    for(let p of positions) if(Math.hypot(x - p.x, y - p.y) < 80) { valid = false; break; }
+                    attempts++;
+                }
+                positions.push({x, y});
+                el.style.left = x+'px'; el.style.top = y+'px';
+                
+                callback(el);
+                playZone.appendChild(el);
+            }
+        }
+
+        function animateItem(el) {
+            let dx = 2, dy = 2;
+            setInterval(() => {
+                if(!gameActive) return;
+                let cx = parseFloat(el.style.left);
+                let cy = parseFloat(el.style.top);
+                if(cx < 20 || cx > window.innerWidth-80) dx = -dx;
+                if(cy < 100 || cy > window.innerHeight-80) dy = -dy;
+                el.style.left = (cx+dx)+'px'; el.style.top = (cy+dy)+'px';
+            }, 50);
+        }
+
+        // --- MODE 5: MAZE ---
+        function setupMaze(diff) {
+            const cols = diff.size + 3;
+            const rows = diff.size;
+            const maxH = window.innerHeight - 200; 
+            const maxW = window.innerWidth - 40;
+            const cellSize = Math.min(60, maxH / rows, maxW / cols);
+            
+            const mazeDiv = document.createElement('div');
+            mazeDiv.className = 'maze-container';
+            mazeDiv.style.width = (cols*cellSize)+'px';
+            mazeDiv.style.height = (rows*cellSize)+'px';
+            playZone.appendChild(mazeDiv);
+
+            const map = [];
+            for(let r=0; r<rows; r++){
+                map[r] = [];
+                for(let c=0; c<cols; c++){
+                    if(r===0 || r===rows-1 || c===0 || c===cols-1) map[r][c] = 1; else map[r][c] = 0;
+                }
+            }
+            for(let i=0; i<diff.walls; i++){
+                let r = Math.floor(Math.random()*(rows-2))+1;
+                let c = Math.floor(Math.random()*(cols-2))+1;
+                if(r!==1 && c!==1) map[r][c] = 1;
+            }
+            map[rows-2][cols-2] = 3; 
+            let kr, kc;
+            do {
+                kr = Math.floor(Math.random()*(rows-2))+1;
+                kc = Math.floor(Math.random()*(cols-2))+1;
+            } while(map[kr][kc] !== 0 || (kr===1 && kc===1));
+            map[kr][kc] = 2;
+
+            for(let r=0; r<rows; r++){
+                for(let c=0; c<cols; c++){
+                    const cell = document.createElement('div');
+                    cell.className = map[r][c]===1 ? 'grid-cell wall' : 'grid-cell floor';
+                    cell.style.width = cellSize+'px'; cell.style.height = cellSize+'px';
+                    cell.style.left = (c*cellSize)+'px'; cell.style.top = (r*cellSize)+'px';
+                    cell.id = `cell_${r}_${c}`;
+                    if(map[r][c]===2) cell.innerText = '🔑';
+                    if(map[r][c]===3) cell.innerText = '🚪';
+                    mazeDiv.appendChild(cell);
+                }
+            }
+
+            const player = document.createElement('div');
+            player.innerText = "🐱";
+            player.style.position = 'absolute';
+            player.style.fontSize = (cellSize*0.7)+'px';
+            player.style.transition = '0.1s';
+            mazeDiv.appendChild(player);
+
+            let px=1, py=1, hasKey=false;
+            const updatePlayer = () => {
+                player.style.left = (px*cellSize + cellSize*0.15)+'px';
+                player.style.top = (py*cellSize)+'px';
+            };
+            updatePlayer();
+
+            document.onkeydown = (e) => {
+                if(!gameActive) return;
+                let nx=px, ny=py;
+                if(e.key==='ArrowUp') ny--; if(e.key==='ArrowDown') ny++;
+                if(e.key==='ArrowLeft') nx--; if(e.key==='ArrowRight') nx++;
+                
+                if(map[ny][nx] !== 1) {
+                    px=nx; py=ny;
+                    updatePlayer();
+                    if(map[ny][nx]===2) {
+                        hasKey=true; map[ny][nx]=0;
+                        document.getElementById(`cell_${ny}_${nx}`).innerText = '';
+                    }
+                    if(map[ny][nx]===3 && hasKey) levelComplete();
+                }
+            };
+        }
+
+        // --- MODE 6,7,8: INPUT ---
+        function setupInputMode(mode, diff) {
+            inputArea.style.display = 'block';
+            userInput.value = ''; feedback.innerText = '';
+            
+            tasks = [];
+            if(mode === 'num') {
+                for(let i=0; i<diff.count; i++) tasks.push(Math.floor(Math.random()*8999+1000).toString());
+            } else if(mode === 'text') {
+                const words = ["Tin", "Hoc", "Lop", "Hai", "Ban", "Phim", "Chuot", "Enter"];
+                for(let i=0; i<diff.count; i++) tasks.push(words[Math.floor(Math.random()*words.length)]);
+            } else {
+                const vocab = [{w:"xe dap", r:"xe dap"}, {w:"may tinh", r:"may tinh"}, {w:"con meo", r:"con meo"}];
+                for(let i=0; i<diff.count; i++) {
+                    const item = vocab[Math.floor(Math.random()*vocab.length)];
+                    let wrong = item.r.slice(0, 1) + "x" + item.r.slice(1);
+                    tasks.push({wrong: wrong, right: item.r});
+                }
+            }
+
+            currentTaskIdx = 0;
+            showTask(mode);
+
+            userInput.onkeydown = (e) => {
+                if(!gameActive) return;
+                
+                if (mode === 'backspace' && e.key === 'Delete') {
+                    e.preventDefault();
+                    feedback.style.color = 'orange'; feedback.innerText = "Dùng Backspace!";
+                    return;
+                }
+                if (mode === 'delete' && e.key === 'Backspace') {
+                    e.preventDefault();
+                    feedback.style.color = 'orange'; feedback.innerText = "Dùng Delete!";
+                    return;
+                }
+
+                if(e.key === 'Enter') {
+                    const val = userInput.value;
+                    const correct = (mode==='num'||mode==='text') ? tasks[currentTaskIdx] : tasks[currentTaskIdx].right;
+                    
+                    if(val === correct) {
+                        feedback.style.color = '#00ff00';
+                        feedback.innerText = "CHÍNH XÁC!";
+                        totalScore += 20; uiScore.innerText = totalScore;
+                        currentTaskIdx++;
+                        if(currentTaskIdx >= tasks.length) setTimeout(levelComplete, 500);
+                        else setTimeout(() => showTask(mode), 500);
+                    } else {
+                        feedback.style.color = 'red'; feedback.innerText = "SAI RỒI!"; timeLeft -= 2;
+                    }
+                }
+            };
+            setTimeout(() => userInput.focus(), 100);
+        }
+
+        function showTask(mode) {
+            if(mode==='num' || mode==='text') {
+                targetText.innerText = tasks[currentTaskIdx];
+                userInput.value = '';
+            } else {
+                targetText.innerHTML = `Sửa: <span style="color:yellow">${tasks[currentTaskIdx].right}</span>`;
+                userInput.value = tasks[currentTaskIdx].wrong;
+            }
+            userInput.focus();
+        }
+
+        // --- SYSTEM ---
+        function levelComplete() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.onkeydown = null;
+
+            if (subLevel < 10) {
+                showOverlay(`Hoàn thành Ải ${subLevel}!`, "TIẾP TỤC ▶", () => {
+                    subLevel++;
+                    loadLevel();
+                });
+            } else {
+                showOverlay(`XUẤT SẮC! Đã xong kỹ năng này!`, "VỀ MENU 🏠", () => {
+                    showMainMenu();
+                });
+            }
+        }
+
+        function gameOver() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.onkeydown = null;
+            
+            overlay.style.display = 'flex';
+            cardContent.innerHTML = `
+                <h1 style="color:red">HẾT GIỜ! ⏳</h1>
+                <p>Điểm: ${totalScore}</p>
+                <div style="display:flex; gap:10px; justify-content:center">
+                    <button class="menu-btn" onclick="showMainMenu()">MENU</button>
+                    <button onclick="loadLevel()">THỬ LẠI</button>
+                </div>
+            `;
+        }
+
+        function showOverlay(text, btnText, callback) {
+            overlay.style.display = 'flex';
+            const icon = STAGES[currentStageIdx] ? STAGES[currentStageIdx].icon : "👑";
+            cardContent.innerHTML = `
+                <h1 style="color:#2c3e50; font-size:3rem; margin:10px 0;">${icon}</h1>
+                <p style="font-size:1.5rem; font-weight:bold">${text}</p>
+                <button id="story-btn">${btnText}</button>
+            `;
+            document.getElementById('story-btn').onclick = callback;
+        }
+
+    </script>
+</body>
+</html>
